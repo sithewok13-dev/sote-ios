@@ -100,24 +100,33 @@ namespace {
     enum class GyroMode { Off = 0, Touch = 1, Always = 2 };
     enum class Role { None, Stick, Look, Control };
 
-    // The ten levels and the event that starts each (SotE-Recomp's
+    // The ten levels, each with the parts the level selector can jump to.
+    // A part is one of the game's event records (SotE-Recomp's
     // event_matches_level).
-    struct Level {
+    struct LevelPart {
         NSString *name;
         int event;
     };
 
-    const Level Levels[] = {
-        { @"Battle of Hoth", 3 },
-        { @"Escape from Echo Base", 4 },
-        { @"Asteroid Field", 6 },
-        { @"Ord Mantell Junkyard", 7 },
-        { @"Gall Spaceport", 11 },
-        { @"Mos Eisley and Beggar's Canyon", 16 },
-        { @"Imperial Freighter Suprosa", 18 },
-        { @"Sewers of Imperial City", 24 },
-        { @"Xizor's Palace", 26 },
-        { @"Skyhook Battle", 28 },
+    struct Level {
+        NSString *name;
+        std::vector<LevelPart> parts;
+    };
+
+    // Checked by jumping to each event: 9, 13, 19 and 28 are story scenes
+    // that move on to the next event by themselves, and 12 drops back to
+    // the title screen, so those are left out (28 stays as Skyhook's start).
+    const std::vector<Level> Levels = {
+        { @"Battle of Hoth", { { @"Start", 3 } } },
+        { @"Escape from Echo Base", { { @"Start", 4 }, { @"Second section", 5 } } },
+        { @"Asteroid Field", { { @"Start", 6 } } },
+        { @"Ord Mantell Junkyard", { { @"Start", 7 }, { @"Hover train", 8 }, { @"IG-88 fight", 10 } } },
+        { @"Gall Spaceport", { { @"Start", 11 }, { @"Find Boba Fett", 14 }, { @"Final section", 15 } } },
+        { @"Mos Eisley and Beggar's Canyon", { { @"Start", 16 }, { @"Swoop bike", 17 } } },
+        { @"Imperial Freighter Suprosa", { { @"Start", 18 }, { @"Ship interior", 20 } } },
+        { @"Sewers of Imperial City", { { @"Start", 24 }, { @"Sewer mission", 25 } } },
+        { @"Xizor's Palace", { { @"Start", 26 }, { @"Second section", 27 } } },
+        { @"Skyhook Battle", { { @"Start", 28 }, { @"Final section", 30 } } },
     };
 
     struct Control {
@@ -199,6 +208,9 @@ namespace {
     UILabel *_toast;
     CFTimeInterval _toastUntil;
     UIView *_levelCard;
+    UIScrollView *_levelList;
+    UIScrollView *_partList;
+    NSUInteger _chosenLevel;
     UIView *_flash;
 
     // State.
@@ -1923,10 +1935,8 @@ static UIColor *LauncherBlue(void) {
     card.layer.cornerRadius = 16;
     card.layer.borderWidth = 1.5;
     card.layer.borderColor = [UIColor colorWithRed:1.0 green:0.85 blue:0.3 alpha:0.7].CGColor;
-    const CGFloat width = std::min(CGFloat(440), self.bounds.size.width - 40);
-    const CGFloat rowHeight = 30;
-    const NSUInteger count = sizeof(Levels) / sizeof(Levels[0]);
-    const CGFloat height = 48 + rowHeight * ((count + 1) / 2) + 12;
+    const CGFloat width = std::min(CGFloat(560), self.bounds.size.width - 40);
+    const CGFloat height = std::min(CGFloat(48 + 28 * Levels.size() + 12), self.bounds.size.height - 24);
     card.frame = CGRectMake((self.bounds.size.width - width) / 2, (self.bounds.size.height - height) / 2, width, height);
     [dim addSubview:card];
 
@@ -1942,36 +1952,105 @@ static UIColor *LauncherBlue(void) {
     [close addTarget:self action:@selector(closeLevelCard) forControlEvents:UIControlEventTouchUpInside];
     [card addSubview:close];
 
-    for (NSUInteger i = 0; i < count; i++) {
+    // Levels on the left; the chosen level's parts on the right. Both
+    // scroll when the screen is too short for them.
+    const CGFloat listTop = 44;
+    const CGFloat listHeight = height - listTop - 8;
+    const CGFloat levelWidth = std::floor((width - 24) * 0.58);
+    UIScrollView *levelList = [[UIScrollView alloc] initWithFrame:CGRectMake(12, listTop, levelWidth, listHeight)];
+    levelList.showsVerticalScrollIndicator = YES;
+    [card addSubview:levelList];
+    UIView *divider = [[UIView alloc] initWithFrame:CGRectMake(12 + levelWidth + 4, listTop + 4, 1, listHeight - 8)];
+    divider.backgroundColor = [Gold() colorWithAlphaComponent:0.35];
+    [card addSubview:divider];
+    UIScrollView *partList = [[UIScrollView alloc] initWithFrame:CGRectMake(12 + levelWidth + 12, listTop, width - levelWidth - 36, listHeight)];
+    [card addSubview:partList];
+    _levelList = levelList;
+    _partList = partList;
+
+    const CGFloat rowHeight = 28;
+    for (NSUInteger i = 0; i < Levels.size(); i++) {
         UIButton *row = [UIButton buttonWithType:UIButtonTypeSystem];
-        const CGFloat columnWidth = (width - 24) / 2;
-        row.frame = CGRectMake(12 + (i % 2) * columnWidth, 44 + (i / 2) * rowHeight, columnWidth, rowHeight);
+        row.frame = CGRectMake(0, i * rowHeight, levelWidth, rowHeight);
         row.tag = NSInteger(i);
+        row.layer.cornerRadius = 6;
         row.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+        row.contentEdgeInsets = UIEdgeInsetsMake(0, 6, 0, 6);
+        row.titleLabel.adjustsFontSizeToFitWidth = YES;
+        row.titleLabel.minimumScaleFactor = 0.75;
         NSMutableAttributedString *text = [[NSMutableAttributedString alloc] initWithString:[NSString stringWithFormat:@"%lu  ", (unsigned long)(i + 1)]
             attributes:@{ NSForegroundColorAttributeName: Gold(), NSFontAttributeName: [UIFont boldSystemFontOfSize:14] }];
         [text appendAttributedString:[[NSAttributedString alloc] initWithString:Levels[i].name
             attributes:@{ NSForegroundColorAttributeName: UIColor.whiteColor, NSFontAttributeName: [UIFont systemFontOfSize:14] }]];
         [row setAttributedTitle:text forState:UIControlStateNormal];
         [row addTarget:self action:@selector(levelChosen:) forControlEvents:UIControlEventTouchUpInside];
-        [card addSubview:row];
+        [levelList addSubview:row];
     }
+    levelList.contentSize = CGSizeMake(levelWidth, Levels.size() * rowHeight);
 
     _levelCard = dim;
     [self addSubview:dim];
+    [self showPartsForLevel:0];
+}
+
+- (void)showPartsForLevel:(NSUInteger)levelIndex {
+    if (levelIndex >= Levels.size()) {
+        return;
+    }
+    _chosenLevel = levelIndex;
+    for (UIView *view in _levelList.subviews) {
+        if ([view isKindOfClass:UIButton.class]) {
+            view.backgroundColor = (NSUInteger(view.tag) == levelIndex) ? [Gold() colorWithAlphaComponent:0.22] : UIColor.clearColor;
+        }
+    }
+    for (UIView *view in [_partList.subviews copy]) {
+        [view removeFromSuperview];
+    }
+    const Level &level = Levels[levelIndex];
+    const CGFloat rowHeight = 28;
+    const CGFloat partWidth = _partList.bounds.size.width;
+    for (NSUInteger j = 0; j < level.parts.size(); j++) {
+        UIButton *row = [UIButton buttonWithType:UIButtonTypeSystem];
+        row.frame = CGRectMake(0, j * rowHeight, partWidth, rowHeight);
+        row.tag = NSInteger(j);
+        row.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+        row.contentEdgeInsets = UIEdgeInsetsMake(0, 6, 0, 6);
+        row.titleLabel.adjustsFontSizeToFitWidth = YES;
+        row.titleLabel.minimumScaleFactor = 0.75;
+        NSMutableAttributedString *text = [[NSMutableAttributedString alloc] initWithString:[NSString stringWithFormat:@"%lu.%lu  ", (unsigned long)(levelIndex + 1), (unsigned long)(j + 1)]
+            attributes:@{ NSForegroundColorAttributeName: Gold(), NSFontAttributeName: [UIFont boldSystemFontOfSize:14] }];
+        [text appendAttributedString:[[NSAttributedString alloc] initWithString:level.parts[j].name
+            attributes:@{ NSForegroundColorAttributeName: UIColor.whiteColor, NSFontAttributeName: [UIFont systemFontOfSize:14] }]];
+        [row setAttributedTitle:text forState:UIControlStateNormal];
+        [row addTarget:self action:@selector(partChosen:) forControlEvents:UIControlEventTouchUpInside];
+        [_partList addSubview:row];
+    }
+    _partList.contentSize = CGSizeMake(partWidth, level.parts.size() * rowHeight);
+    _partList.contentOffset = CGPointZero;
 }
 
 - (void)closeLevelCard {
     [_levelCard removeFromSuperview];
     _levelCard = nil;
+    _levelList = nil;
+    _partList = nil;
     gyroSuppressed.store(_trayOpen);
 }
 
 - (void)levelChosen:(UIButton *)row {
-    const Level &level = Levels[row.tag];
-    sote::platform::ios_request_level_jump(level.event);
+    [self showPartsForLevel:NSUInteger(row.tag)];
+}
+
+- (void)partChosen:(UIButton *)row {
+    if ((_chosenLevel >= Levels.size()) || (NSUInteger(row.tag) >= Levels[_chosenLevel].parts.size())) {
+        return;
+    }
+    const Level &level = Levels[_chosenLevel];
+    const LevelPart &part = level.parts[NSUInteger(row.tag)];
+    sote::platform::ios_request_level_jump(part.event);
     [self closeLevelCard];
-    [self showToast:[NSString stringWithFormat:@"Loading %@", level.name]];
+    NSString *name = (row.tag == 0) ? level.name : [NSString stringWithFormat:@"%@: %@", level.name, part.name];
+    [self showToast:[NSString stringWithFormat:@"Loading %@", name]];
 }
 
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
