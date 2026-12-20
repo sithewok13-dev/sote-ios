@@ -225,20 +225,22 @@ jobs:
           gh release create "$RELEASE_TAG" "$IPA_NAME" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Shadows of the Empire for iOS $RELEASE_TAG" --notes-file "$RUNNER_TEMP/notes.md" --latest
 
-      # Pushes to main: the IPA to the public "ios-latest" prerelease, never
-      # marked Latest; the versioned releases stay as they are.
+      # Pushes to main (and a manual run of main with "release" empty): the
+      # IPA to the public "ios-latest" release, marked Latest: every new build
+      # is the main download (the owner's call, Dec 2026). A versioned release
+      # is Latest until the next build here takes it back.
       - name: Publish to "ios-latest" release
-        if: steps.key.outputs.present == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: steps.key.outputs.present == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && env.RELEASE_TAG == ''))
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           printf '%s\n' "Build ${{ github.run_number }} · $BUILD_DATE" \
-            "Test build, rebuilt on every push to main (commit $GITHUB_SHA). It may not have been tried yet; for the newest release see https://github.com/$GITHUB_REPOSITORY/releases/latest" \
+            "The newest build, rebuilt on every push to main (commit $GITHUB_SHA). Full guide: https://github.com/$GITHUB_REPOSITORY/blob/main/docs/RELEASE_NOTES.md" \
             "$IPA_NAME is unsigned: sign and install it with SideStore or AltStore. No ROM is included: the app asks for your own copy of the game." \
             > "$RUNNER_TEMP/latest.md"
           if gh release view ios-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release edit ios-latest --repo "$GITHUB_REPOSITORY" --title "iOS latest build" \
-              --notes-file "$RUNNER_TEMP/latest.md" --prerelease --latest=false
+              --notes-file "$RUNNER_TEMP/latest.md" --prerelease=false --latest
             # One IPA only: drop the last build's if its name (version) differs.
             gh release view ios-latest --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' \
               | grep -vxF "$IPA_NAME" | while read -r old; do
@@ -247,5 +249,5 @@ jobs:
             gh release upload ios-latest "$IPA_NAME" --repo "$GITHUB_REPOSITORY" --clobber
           else
             gh release create ios-latest "$IPA_NAME" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-              --title "iOS latest build" --notes-file "$RUNNER_TEMP/latest.md" --prerelease --latest=false
+              --title "iOS latest build" --notes-file "$RUNNER_TEMP/latest.md" --latest
           fi
