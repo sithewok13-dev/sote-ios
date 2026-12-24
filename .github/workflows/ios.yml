@@ -11,9 +11,12 @@ on:
         default: ""
 
 # A newer push makes an unfinished run pointless; macOS minutes are costly.
+# A numbered release (a manual run with "release" set) is never cancelled: it
+# runs in a group of its own, so a push while it builds can't stop it, and
+# cancels nothing itself.
 concurrency:
-  group: ios-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ (github.event_name == 'workflow_dispatch' && inputs.release != '') && format('ios-release-{0}', inputs.release) || format('ios-{0}', github.ref) }}
+  cancel-in-progress: ${{ !(github.event_name == 'workflow_dispatch' && inputs.release != '') }}
 
 jobs:
   # The ROM-free self-test app, for device and simulator. Only on demand and

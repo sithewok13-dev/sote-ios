@@ -70,6 +70,7 @@ namespace {
     constexpr CGFloat HoldMoveLimit = 12.0;
     constexpr CGFloat TrayRadius = 20.0;
     constexpr CGFloat TrayStep = 80.0;
+    constexpr CGFloat TrayRowStep = 52.0;
     constexpr CGFloat BurstSlide = 10.0;
     constexpr double BurstPeriod = 0.2;
     constexpr int BurstMax = 10;
@@ -511,6 +512,14 @@ static NSString *appVersionText(void) {
         trayCount += ((control.kind == Kind::Tray) && [self trayItemAvailable:control.tray]) ? 1 : 0;
     }
 
+    // A tray too wide for the safe area (LEVEL SELECT's ninth button on an
+    // iPhone SE's 667 pt, or a mini's) wraps onto a second row above, the
+    // upper row taking the odd one; START stays right below the lower row.
+    const CGFloat trayRoom = (right - left) + 40 - 8;
+    const int trayRows = ((trayCount * TrayStep + 8) <= trayRoom) ? 1 : 2;
+    const int trayPerRow = std::max(1, (trayCount + trayRows - 1) / trayRows);
+    const CGFloat trayLift = (trayRows - 1) * TrayRowStep;
+
     for (Control &control : _controls) {
         switch (control.kind) {
             case Kind::N64:
@@ -541,7 +550,11 @@ static NSString *appVersionText(void) {
             case Kind::Exit: control.center = CGPointMake(left + 44, top + 30); break;
             case Kind::Tray:
                 if ([self trayItemAvailable:control.tray]) {
-                    control.center = CGPointMake(midX + (trayIndex - (trayCount - 1) / 2.0) * TrayStep, trayY);
+                    const int row = trayIndex / trayPerRow;
+                    const int column = trayIndex % trayPerRow;
+                    const int inRow = (row == trayRows - 1) ? (trayCount - row * trayPerRow) : trayPerRow;
+                    control.center = CGPointMake(midX + (column - (inRow - 1) / 2.0) * TrayStep,
+                        trayY - (trayRows - 1 - row) * TrayRowStep);
                     trayIndex++;
                 }
                 break;
@@ -550,10 +563,11 @@ static NSString *appVersionText(void) {
         [self shapeControl:control];
     }
 
-    _trayBacking.frame = CGRectMake(midX - (trayCount * TrayStep) / 2.0 - 4, trayY - 26, trayCount * TrayStep + 8, 52);
-    _opacityRow.center = CGPointMake(midX, trayY - 56);
+    _trayBacking.frame = CGRectMake(midX - (trayPerRow * TrayStep) / 2.0 - 4, trayY - 26 - trayLift,
+        trayPerRow * TrayStep + 8, 52 + trayLift);
+    _opacityRow.center = CGPointMake(midX, trayY - 56 - trayLift);
     // Just above the tray: START sits right below it.
-    _versionLabel.frame = CGRectMake(midX - 100, trayY - 41, 200, 14);
+    _versionLabel.frame = CGRectMake(midX - 100, trayY - 41 - trayLift, 200, 14);
     _toast.frame = CGRectMake(midX - 140, top + 50, 280, 30);
     _flash.frame = self.bounds;
     _stickHome = CGPointMake(left + 100, bottom - 96);

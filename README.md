@@ -15,9 +15,6 @@ the app. No ROM or game data is in the app: it holds the game's code recompiled 
 own PC release does), and reads the rest from your ROM. Full guide:
 [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md).
 
-(The [sote-builder](https://github.com/sithewok13-dev/sote-builder) still works too, if you'd rather build
-the app yourself in your own copy of it.)
-
 **This repository holds no ROM, no ROM-derived code and no game data** (the
 released app holds recompiled game code, but no ROM, music or art). You
 supply your own USA v1.2 (Rev 2) ROM; the app reads it from your device.
