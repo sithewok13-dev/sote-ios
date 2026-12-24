@@ -2,9 +2,24 @@
 
 An unofficial port of Star Wars: Shadows of the Empire (N64) to iPhone and
 iPad, built on [N64Recomp], [N64ModernRuntime] and [RT64] (Metal through
-plume). Releases: see this repository's Releases page.
+plume).
 
-**This repository holds no ROM, no ROM-derived code and no game data.** You
+## Download
+
+**[Download the app (SotE-iOS .ipa)](https://github.com/sithewok13-dev/sote-ios/releases/latest)**: the
+newest build, rebuilt on every change. It's unsigned: install it with Feather, SideStore, AltStore or
+Sideloadly, or add the SideStore / AltStore source
+`https://raw.githubusercontent.com/sithewok13-dev/sote-ios/main/packaging/ios/altstore-source.json`.
+Then copy your own Shadows of the Empire ROM (USA, v1.2 / Rev 2) into Files > On My iPhone > SotE and open
+the app. No ROM or game data is in the app: it holds the game's code recompiled for iPhone (as SotE-Recomp's
+own PC release does), and reads the rest from your ROM. Full guide:
+[docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md).
+
+(The [sote-builder](https://github.com/sithewok13-dev/sote-builder) still works too, if you'd rather build
+the app yourself in your own copy of it.)
+
+**This repository holds no ROM, no ROM-derived code and no game data** (the
+released app holds recompiled game code, but no ROM, music or art). You
 supply your own USA v1.2 (Rev 2) ROM; the app reads it from your device.
 `.gitignore` blocks ROM files and the `generated/` output.
 

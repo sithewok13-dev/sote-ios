@@ -235,8 +235,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           printf '%s\n' "Build ${{ github.run_number }} · $BUILD_DATE" \
-            "The newest build, rebuilt on every push to main (commit $GITHUB_SHA). Full guide: https://github.com/$GITHUB_REPOSITORY/blob/main/docs/RELEASE_NOTES.md" \
-            "$IPA_NAME is unsigned: sign and install it with SideStore or AltStore. No ROM is included: the app asks for your own copy of the game." \
+            "The newest build of Star Wars: Shadows of the Empire for iPhone and iPad (unofficial), rebuilt on every push to main (commit $GITHUB_SHA). Full guide: https://github.com/$GITHUB_REPOSITORY/blob/main/docs/RELEASE_NOTES.md" \
+            "" \
+            "**Install:** download $IPA_NAME below and sideload it (it's unsigned: Feather, SideStore, AltStore or Sideloadly sign it for your device), or add the SideStore / AltStore source https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/packaging/ios/altstore-source.json. Then copy your own Shadows of the Empire ROM (USA, v1.2 / Rev 2) into Files > On My iPhone > SotE and open the app." \
+            "" \
+            "**No ROM or game data is included.** The app holds the game's code recompiled for iPhone, as SotE-Recomp's own PC release does, but no ROM, music or art: you need your own USA v1.2 ROM." \
+            "" \
+            "**Thank you** to GTTeancum for [SotE-Recomp](https://github.com/GTTeancum/SotE-Recomp), whose game code this app runs, and to the [N64Recomp](https://github.com/N64Recomp/N64Recomp), [N64ModernRuntime](https://github.com/N64Recomp/N64ModernRuntime) and [RT64](https://github.com/rt64/rt64) projects. Not affiliated with or endorsed by Lucasfilm, Disney, LucasArts or Nintendo." \
             > "$RUNNER_TEMP/latest.md"
           if gh release view ios-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release edit ios-latest --repo "$GITHUB_REPOSITORY" --title "iOS latest build" \
@@ -251,3 +256,44 @@ jobs:
             gh release create ios-latest "$IPA_NAME" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
               --title "iOS latest build" --notes-file "$RUNNER_TEMP/latest.md" --latest
           fi
+
+      # The same runs: the SideStore / AltStore source gets this build at the
+      # top, downloading from ios-latest (size, SHA-256, date), committed to
+      # main with GITHUB_TOKEN ([skip ci]; a GITHUB_TOKEN push starts no run
+      # anyway). continue-on-error: the release itself is already out.
+      - name: Add this build to the SideStore / AltStore source
+        if: steps.key.outputs.present == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && env.RELEASE_TAG == ''))
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          trap 'echo "::warning::The SideStore / AltStore source was not updated for build ${BUILD}."' ERR
+          SRC="$RUNNER_TEMP/altstore-source"
+          rm -rf "$SRC"
+          git clone --quiet --depth 1 --branch main \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$SRC"
+          git -C "$SRC" config user.name "github-actions[bot]"
+          git -C "$SRC" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          DESC=$(printf 'Build %s · %s: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/%s/blob/main/docs/RELEASE_NOTES.md' "$BUILD" "$BUILD_DATE" "$GITHUB_REPOSITORY")
+          for attempt in 1 2 3; do
+            python3 -I packaging/ios/update_altstore_source.py \
+              --source "$SRC/packaging/ios/altstore-source.json" \
+              --tag ios-latest --build "$BUILD" --description "$DESC" --ipa "$IPA_NAME"
+            if git -C "$SRC" diff --quiet; then
+              echo "The source already has build ${BUILD}"
+              break
+            fi
+            git -C "$SRC" commit --quiet -am "iOS: build ${BUILD} in the SideStore / AltStore source [skip ci]"
+            if git -C "$SRC" push --quiet origin HEAD:main; then
+              echo "Added build ${BUILD} to the source"
+              break
+            fi
+            if [ "$attempt" = 3 ]; then
+              false # gives up (the warning above)
+            fi
+            git -C "$SRC" fetch --quiet --depth 1 origin main
+            git -C "$SRC" reset --quiet --hard FETCH_HEAD
+          done
+          rm -rf "$SRC"

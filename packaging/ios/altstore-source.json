@@ -1,0 +1,47 @@
+{
+  "name": "Shadows of the Empire for iOS (unofficial)",
+  "identifier": "io.github.sithewok13-dev.sote-ios",
+  "subtitle": "Star Wars: Shadows of the Empire on iPhone and iPad",
+  "description": "An unofficial fan port of Star Wars: Shadows of the Empire (N64) to iPhone and iPad, with touch controls, built on GTTeancum's SotE-Recomp, N64Recomp and RT64. You need your own ROM (USA, v1.2 / Rev 2); none is included.\n\nGuide and bug reports: https://github.com/sithewok13-dev/sote-ios",
+  "iconURL": "https://sithewok13-dev.github.io/builds/icons/sote.png",
+  "website": "https://github.com/sithewok13-dev/sote-ios",
+  "tintColor": "#8a6d2b",
+  "apps": [
+    {
+      "name": "SotE",
+      "bundleIdentifier": "io.github.sithewok13.sote",
+      "developerName": "sithewok13-dev",
+      "subtitle": "Shadows of the Empire, with touch controls",
+      "localizedDescription": "An unofficial fan port of Star Wars: Shadows of the Empire to iPhone and iPad. It runs natively, not emulated: the N64 game's code recompiled with N64Recomp, drawn with RT64 on Metal.\n\n- Touch controls made for the game, or a game controller\n- A photo camera\n- A cheat and a level selector\n- Gyro aiming if you like it\n\nYou need your own copy of the game: the USA v1.2 (Rev 2) ROM. No ROM or game data is included (the app holds the recompiled game code only, like SotE-Recomp's own PC release). Copy the ROM into Files > On My iPhone > SotE and open the app.\n\nThank you to GTTeancum for SotE-Recomp (https://github.com/GTTeancum/SotE-Recomp), and to the N64Recomp and RT64 projects.\n\nGuide: https://github.com/sithewok13-dev/sote-ios/blob/main/docs/RELEASE_NOTES.md\n\nNot affiliated with or endorsed by Lucasfilm, Disney, LucasArts or Nintendo.",
+      "iconURL": "https://sithewok13-dev.github.io/builds/icons/sote.png",
+      "tintColor": "#8a6d2b",
+      "category": "games",
+      "screenshots": [],
+      "versions": [
+        {
+          "version": "0.9.6",
+          "buildVersion": "50",
+          "marketingVersion": "build 50",
+          "date": "2026-12-20T00:00:00Z",
+          "localizedDescription": "Build 50 · 2026-12-20: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/sote-ios/blob/main/docs/RELEASE_NOTES.md",
+          "downloadURL": "https://github.com/sithewok13-dev/sote-ios/releases/download/ios-latest/SotE-iOS-0.9.6.ipa",
+          "size": 3996620,
+          "sha256": "a170350d71e919ebf6df8cce0dceebc88cdcd37fa3548063fa6bf8bf0b41a833",
+          "minOSVersion": "16.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSPhotoLibraryAddUsageDescription": "The camera button saves photos of the game to your library."
+        }
+      },
+      "version": "0.9.6",
+      "versionDate": "2026-12-20T00:00:00Z",
+      "versionDescription": "Build 50 · 2026-12-20: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/sote-ios/blob/main/docs/RELEASE_NOTES.md",
+      "downloadURL": "https://github.com/sithewok13-dev/sote-ios/releases/download/ios-latest/SotE-iOS-0.9.6.ipa",
+      "size": 3996620
+    }
+  ],
+  "news": []
+}
