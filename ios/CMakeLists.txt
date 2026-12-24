@@ -8,7 +8,10 @@ add_executable(sote MACOSX_BUNDLE
     app/plume_clear.h
     app/sote_log.h
     app/sote_log.mm
+    Assets.xcassets
 )
+# The app icon (the owner's painting of Dash Rendar, the Outrider and Xizor).
+set_source_files_properties(Assets.xcassets PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 
 set_target_properties(sote PROPERTIES
     OUTPUT_NAME "SotE"
@@ -21,6 +24,7 @@ set_target_properties(sote PROPERTIES
     XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
     XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES
     XCODE_ATTRIBUTE_GENERATE_INFOPLIST_FILE NO
+    XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon"
 )
 target_compile_options(sote PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
 

@@ -190,6 +190,8 @@ jobs:
           ls -l "SotE-iOS-$version.ipa"
           # No ROM in the app, under any name: no file starting like an N64
           # image (any byte order), and no encrypted copy.
+          ls Payload/*.app/Assets.car >/dev/null 2>&1 && grep -q CFBundleIcons Payload/*.app/Info.plist 2>/dev/null || plutil -p Payload/*.app/Info.plist | grep -q CFBundleIcons \
+            || echo "::warning::The app has no icon (no Assets.car or CFBundleIcons)."
           python3 - <<'PY'
           import os, sys
           heads = {bytes.fromhex(h) for h in ("80371240", "37804012", "40123780")}
