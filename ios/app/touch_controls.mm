@@ -508,16 +508,22 @@ static NSString *appVersionText(void) {
     const CGFloat trayY = bottom - 74;
     int trayIndex = 0;
     int trayCount = 0;
+    int trayAll = 0;
     for (const Control &control : _controls) {
+        trayAll += (control.kind == Kind::Tray) ? 1 : 0;
         trayCount += ((control.kind == Kind::Tray) && [self trayItemAvailable:control.tray]) ? 1 : 0;
     }
 
-    // A tray too wide for the safe area (LEVEL SELECT's ninth button on an
-    // iPhone SE's 667 pt, or a mini's) wraps onto a second row above, the
-    // upper row taking the odd one; START stays right below the lower row.
+    // A screen too narrow for the whole tray in one row (every button,
+    // LEVEL SELECT's too: an iPhone SE's 667 pt, a mini's) gets two rows
+    // above START, the upper one taking the odd one, the lower one on the
+    // same grid from the left. The rows are chosen from every button, not
+    // the ones showing, so the tray CHEAT bringing LEVEL SELECT in or out
+    // moves nothing but the buttons after LEVEL SELECT (CHEAT stays under
+    // the thumb). Where everything fits, one centred row, as before.
     const CGFloat trayRoom = (right - left) + 40 - 8;
-    const int trayRows = ((trayCount * TrayStep + 8) <= trayRoom) ? 1 : 2;
-    const int trayPerRow = std::max(1, (trayCount + trayRows - 1) / trayRows);
+    const int trayRows = ((trayAll * TrayStep + 8) <= trayRoom) ? 1 : 2;
+    const int trayPerRow = (trayRows == 1) ? std::max(1, trayCount) : (trayAll + 1) / 2;
     const CGFloat trayLift = (trayRows - 1) * TrayRowStep;
 
     for (Control &control : _controls) {
@@ -550,10 +556,9 @@ static NSString *appVersionText(void) {
             case Kind::Exit: control.center = CGPointMake(left + 44, top + 30); break;
             case Kind::Tray:
                 if ([self trayItemAvailable:control.tray]) {
-                    const int row = trayIndex / trayPerRow;
-                    const int column = trayIndex % trayPerRow;
-                    const int inRow = (row == trayRows - 1) ? (trayCount - row * trayPerRow) : trayPerRow;
-                    control.center = CGPointMake(midX + (column - (inRow - 1) / 2.0) * TrayStep,
+                    const int row = std::min(trayIndex / trayPerRow, trayRows - 1);
+                    const int column = trayIndex - row * trayPerRow;
+                    control.center = CGPointMake(midX + (column - (trayPerRow - 1) / 2.0) * TrayStep,
                         trayY - (trayRows - 1 - row) * TrayRowStep);
                     trayIndex++;
                 }
