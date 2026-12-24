@@ -20,13 +20,13 @@
       "versions": [
         {
           "version": "0.9.6",
-          "buildVersion": "54",
-          "marketingVersion": "build 54",
-          "date": "2026-12-24T21:32:09Z",
-          "localizedDescription": "Build 54 · 2026-12-24: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/sote-ios/blob/main/docs/RELEASE_NOTES.md",
+          "buildVersion": "55",
+          "marketingVersion": "build 55",
+          "date": "2026-12-24T23:09:46Z",
+          "localizedDescription": "Build 55 · 2026-12-24: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/sote-ios/blob/main/docs/RELEASE_NOTES.md",
           "downloadURL": "https://github.com/sithewok13-dev/sote-ios/releases/download/ios-latest/SotE-iOS-0.9.6.ipa",
-          "size": 3996962,
-          "sha256": "b0a143b7bc95298de91163b55f60161da68f5d908b219584d765418f7505ff5f",
+          "size": 9213607,
+          "sha256": "ccd0174ac0d09ddf26ce0bf119ca2957fec7b76620579a6b356f35d97496e436",
           "minOSVersion": "16.0"
         }
       ],
@@ -37,10 +37,10 @@
         }
       },
       "version": "0.9.6",
-      "versionDate": "2026-12-24T21:32:09Z",
-      "versionDescription": "Build 54 · 2026-12-24: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/sote-ios/blob/main/docs/RELEASE_NOTES.md",
+      "versionDate": "2026-12-24T23:09:46Z",
+      "versionDescription": "Build 55 · 2026-12-24: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/sote-ios/blob/main/docs/RELEASE_NOTES.md",
       "downloadURL": "https://github.com/sithewok13-dev/sote-ios/releases/download/ios-latest/SotE-iOS-0.9.6.ipa",
-      "size": 3996962
+      "size": 9213607
     }
   ],
   "news": []
